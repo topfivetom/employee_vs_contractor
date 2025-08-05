@@ -5,12 +5,14 @@ Monte Carlo simulation to compare total compensation between employee and contra
 with scenarios for remote work vs. commuting, using 2024 tax and reimbursement values.
 Accounts for typical benefits (healthcare, 401k, PTO) for employees, equivalent costs for contractors,
 and unpaid commuting time. Includes rare mileage reimbursement for employees.
+Visualizes results with a Matplotlib bar chart.
 """
 
 import pandas as pd
 import numpy as np
 from scipy.stats import norm
 import random
+import matplotlib.pyplot as plt
 
 # Constants (2024 values)
 STANDARD_DEVIATIONS = 3.29  # For 90% confidence interval
@@ -247,7 +249,7 @@ def run_simulation():
     }
 
 def main():
-    """Run the Monte Carlo simulation and generate results with 2024 values."""
+    """Run the Monte Carlo simulation and generate results with 2024 values, including Matplotlib chart."""
     n_simulations = 1000
     df = pd.concat([pd.DataFrame([run_simulation()]) for _ in range(n_simulations)])
     df = df.sort_values(by=['emp_net_income_per_year'], ascending=False).iloc[10:-10]
@@ -270,69 +272,24 @@ def main():
     # Create histograms for comparison
     df[['emp_net_income_per_hour', 'con_net_income_per_hour']].hist(bins=120)
     
-    # Create a chart to visualize the comparison
-    chart_data = {
-        'labels': ['Employee (Remote)', 'Employee (Commuting)', 'Contractor (Remote)', 'Contractor (Commuting)'],
-        'datasets': [{
-            'label': 'Mean Net Income per Hour',
-            'data': [
-                emp_remote['emp_net_income_per_hour'].mean(),
-                emp_commuting['emp_net_income_per_hour'].mean(),
-                con_remote['con_net_income_per_hour'].mean(),
-                con_commuting['con_net_income_per_hour'].mean()
-            ],
-            'backgroundColor': ['#36A2EB', '#FF6384', '#4BC0C0', '#FFCE56'],
-            'borderColor': ['#2A8CBF', '#D94F70', '#3DA8A8', '#E6B800'],
-            'borderWidth': 1
-        }]
-    }
+    # Create Matplotlib bar chart
+    labels = ['Employee (Remote)', 'Employee (Commuting)', 'Contractor (Remote)', 'Contractor (Commuting)']
+    means = [
+        emp_remote['emp_net_income_per_hour'].mean(),
+        emp_commuting['emp_net_income_per_hour'].mean(),
+        con_remote['con_net_income_per_hour'].mean(),
+        con_commuting['con_net_income_per_hour'].mean()
+    ]
+    colors = ['#36A2EB', '#FF6384', '#4BC0C0', '#FFCE56']  # Consistent with previous Chart.js colors
     
-    ```chartjs
-    {
-        "type": "bar",
-        "data": {
-            "labels": ["Employee (Remote)", "Employee (Commuting)", "Contractor (Remote)", "Contractor (Commuting)"],
-            "datasets": [{
-                "label": "Mean Net Income per Hour (2024)",
-                "data": [
-                    chart_data['datasets'][0]['data'][0],
-                    chart_data['datasets'][0]['data'][1],
-                    chart_data['datasets'][0]['data'][2],
-                    chart_data['datasets'][0]['data'][3]
-                ],
-                "backgroundColor": ["#36A2EB", "#FF6384", "#4BC0C0", "#FFCE56"],
-                "borderColor": ["#2A8CBF", "#D94F70", "#3DA8A8", "#E6B800"],
-                "borderWidth": 1
-            }]
-        },
-        "options": {
-            "scales": {
-                "y": {
-                    "beginAtZero": true,
-                    "title": {
-                        "display": true,
-                        "text": "Net Income per Hour ($)"
-                    }
-                },
-                "x": {
-                    "title": {
-                        "display": true,
-                        "text": "Work Arrangement"
-                    }
-                }
-            },
-            "plugins": {
-                "legend": {
-                    "display": true
-                },
-                "title": {
-                    "display": true,
-                    "text": "Employee vs. Contractor Net Income Comparison (2024)"
-                }
-            }
-        }
-    }
-    ```
+    plt.figure(figsize=(10, 6))
+    plt.bar(labels, means, color=colors, edgecolor='black')
+    plt.title('Employee vs. Contractor Net Income Comparison (2024)')
+    plt.xlabel('Work Arrangement')
+    plt.ylabel('Net Income per Hour ($)')
+    plt.ylim(0, max(means) * 1.2)  # Add some headroom for visibility
+    plt.grid(axis='y', linestyle='--', alpha=0.7)
+    plt.show()
     
     return df, summary
 
